@@ -83,7 +83,8 @@ place = {
     # below the XIAO
     "R8": (21.3, 27.4, 0),
     "R11": (21.3, 30.4, 0),
-    "J6": (27.0, 29.3, 90),
+    # on-board RGB LED (lights through the white 3D-printed case)
+    "D1": (27.0, 28.9, 0),
 }
 HOLES = [(HOLE_INSET, HOLE_INSET), (W - HOLE_INSET, HOLE_INSET),
          (HOLE_INSET, H - HOLE_INSET), (W - HOLE_INSET, H - HOLE_INSET)]
@@ -155,6 +156,9 @@ for ref, c in comps.items():
     if ref[0] == "J":
         fp.Reference().SetVisible(False)
 
+    if ref == "D1":
+        fp.Reference().SetPosition(fp.GetPosition() + pcbnew.VECTOR2I(pcbnew.FromMM(10.0), 0))
+        fp.Reference().SetTextAngleDegrees(0)
     if ref[0] == "Q":
         dx = -2.6 if ref == "Q1" else 5.4
         fp.Reference().SetPosition(fp.GetPosition() + pcbnew.VECTOR2I(pcbnew.FromMM(dx), 0))
@@ -286,16 +290,13 @@ for ref in ("J1", "J2", "J3", "J4", "J5"):
     a, b = ("+", "-") if ref == "J5" else ("S", "G")
     text(a, x - 2.0, y, 0.8)
     text(b, x - 2.0, y + PITCH, 0.8)
-jx, jy, _ = place["J6"]
-for i, t in enumerate("RGBK"):
-    text(t, jx + i * PITCH, jy - 2.0, 0.8)
-text("remotebutton v0.2", W / 2 + 3, 1.3, 0.9, pcbnew.B_SilkS)
+text("remotebutton v0.3", W / 2 + 3, 1.3, 0.9, pcbnew.B_SilkS)
 
 pcbnew.SaveBoard(OUT, board)
 
 # report pad coordinates for sanity
 for fp in board.GetFootprints():
-    if fp.GetReference() in ("U2", "U4", "J1", "J6", "Q1", "R7", "R3"):
+    if fp.GetReference() in ("U2", "U4", "J1", "D1", "Q1", "R7", "R3"):
         print(fp.GetReference(), [(p.GetNumber(), round(pcbnew.ToMM(p.GetPosition().x) - OX, 2),
                                    round(pcbnew.ToMM(p.GetPosition().y) - OY, 2)) for p in fp.Pads()])
 print("saved", OUT, len(comps), "parts")
