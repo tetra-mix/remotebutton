@@ -1,0 +1,248 @@
+(footprint "LED_D5.0mm-4_RGB_P2.54mm"
+	(version 20241229)
+	(generator "pcbnew")
+	(generator_version "9.0")
+	(layer "F.Cu")
+	(descr "5mm RGB LED, 4 leads bent out to 2.54 mm pitch for hand soldering (lead order R, K, G, B as OSTA5131A). Derived from KiCad LED_D5.0mm-4_RGB_Wide_Pins.")
+	(tags "LED diameter 5.0mm 2 pins diameter 5.0mm 3 pins diameter 5.0mm 4 pins RGB RGBLED")
+	(property "Reference" "REF**"
+		(at 3.2385 -3.96 0)
+		(layer "F.SilkS")
+		(uuid "5a3ae666-61c6-422f-8643-cf0bc45ffca2")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "LED_D5.0mm-4_RGB_P2.54mm"
+		(at 3.2385 3.96 0)
+		(layer "F.Fab")
+		(uuid "f3ce4805-24c0-4ed7-9b73-4ad20ec0c219")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "cd8dbad7-d4d8-4ebe-8815-d13d1606976e")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "b85bd3a1-df21-412e-98e4-02d890d9128b")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr through_hole)
+	(fp_line
+		(start 1.248499 -1.545)
+		(end 1.248499 -1.08)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "ebe38c44-6da6-4d7d-988d-c4dc50a36180")
+	)
+	(fp_line
+		(start 1.248499 1.08)
+		(end 1.248499 1.545)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "6dae22bd-0031-4875-a180-987f7fc5fc5e")
+	)
+	(fp_arc
+		(start 1.248499 -1.54483)
+		(mid 4.066955 -2.978809)
+		(end 6.596314 -1.080827)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "c3e59184-165d-4ce7-a484-b93bf24dd73e")
+	)
+	(fp_arc
+		(start 1.553815 -1.08)
+		(mid 3.808261 -2.5)
+		(end 6.062978 -1.080429)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "2db0a274-82fd-4e6b-a1c2-7f7a8c55b219")
+	)
+	(fp_arc
+		(start 6.062978 1.080429)
+		(mid 3.808261 2.5)
+		(end 1.553815 1.08)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "d1bef03e-fb36-416e-ba6a-18a3395c6048")
+	)
+	(fp_arc
+		(start 6.596314 1.080827)
+		(mid 4.066955 2.978808)
+		(end 1.248499 1.54483)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "6d8bac1e-a9a7-4432-bd23-560c518caf11")
+	)
+	(fp_line
+		(start -0.510001 -3.25)
+		(end -0.510001 3.25)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "6544d2d2-1a5f-46a1-bee5-54b1516d1194")
+	)
+	(fp_line
+		(start -0.510001 3.25)
+		(end 8.129999 3.25)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "dfeae284-6b18-44ef-93da-8f973b37c0a3")
+	)
+	(fp_line
+		(start 8.129999 -3.25)
+		(end -0.510001 -3.25)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "ea9cd8c2-037f-466f-b3e4-88c27316194f")
+	)
+	(fp_line
+		(start 8.129999 3.25)
+		(end 8.129999 -3.25)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "1fadaf8c-6fa5-4da4-8053-1cbcade9d45e")
+	)
+	(fp_line
+		(start 1.308499 -1.469694)
+		(end 1.308499 1.469694)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "e8217129-7a8d-4321-ac18-f5b2a5b1f157")
+	)
+	(fp_arc
+		(start 1.308499 -1.469694)
+		(mid 6.708499 0.000016)
+		(end 1.308483 1.469666)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "f4a61fb7-a0a3-4c79-ad62-c8bf49be1c38")
+	)
+	(fp_circle
+		(center 3.808499 0)
+		(end 6.308499 0)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "40c1f73e-a43b-4603-9160-9226ba4ea496")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 3.808499 -3.96 0)
+		(layer "F.Fab")
+		(uuid "d759bdf8-d4a4-4eaf-8421-2861ccda19ca")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(pad "1" thru_hole rect
+		(at 0 0)
+		(size 1.7 1.7)
+		(drill 0.9)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "b4c7fd34-7146-4e65-82cb-87c4f7516a84")
+	)
+	(pad "2" thru_hole circle
+		(at 2.54 0)
+		(size 1.7 1.7)
+		(drill 0.9)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "1923762b-36f9-4f29-b681-e68e9076930b")
+	)
+	(pad "3" thru_hole circle
+		(at 5.08 0)
+		(size 1.7 1.7)
+		(drill 0.9)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "81719616-7305-43e4-927d-cb4f72832f1e")
+	)
+	(pad "4" thru_hole circle
+		(at 7.62 0)
+		(size 1.7 1.7)
+		(drill 0.9)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "7cde3b82-15ec-4e21-8de4-4251995d28cf")
+	)
+	(embedded_fonts no)
+	(model "${KICAD9_3DMODEL_DIR}/LED_THT.3dshapes/LED_D5.0mm-4_RGB_Wide_Pins.step"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)

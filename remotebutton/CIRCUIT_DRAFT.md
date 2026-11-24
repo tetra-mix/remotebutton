@@ -20,7 +20,7 @@ R7 is fitted as 0 Ω by default. The ASUS manual (E17441, pp. 1-14 to 1-15) give
 
 Chassis power LED: not retained in the current schematic. If it is retained, connect it in series with the PS817 input. A parallel connection lets the lower-Vf PS817 take nearly all the current. The PANEL header has two PLED positions (2-pin and 3-1 pin); they may share the same internal resistor, which would also act as a parallel connection, so check this before using them separately.
 
-RGB LED: OSTA5131A common cathode on J6, driven directly from GPIO3/GPIO4/GPIO10 through R9 (330 Ω, red), R10 (100 Ω, green) and R11 (100 Ω, blue). Expected current is a few mA per colour. Tune the values on the bench and keep each GPIO under 20 mA.
+RGB LED: OSTA5131A common cathode, mounted on the board as D1 (lit through the white 3D-printed case), driven directly from GPIO3/GPIO4/GPIO10 through R9 (330 Ω, red), R10 (100 Ω, green) and R11 (100 Ω, blue). Expected current is a few mA per colour. Tune the values on the bench and keep each GPIO under 20 mA.
 
 ## Evaluation
 
