@@ -18,3 +18,5 @@ assert pcbnew.ImportSpecctraSES(b, "out/remotebutton.ses")
 pcbnew.ZONE_FILLER(b).Fill(b.Zones())
 pcbnew.SaveBoard("remotebutton.kicad_pcb", b)
 print("tracks", len(b.GetTracks()))'
+# tie the top and bottom ground pours together with stitching vias
+$KICAD_PY scripts/stitch.py remotebutton.kicad_pcb

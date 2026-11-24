@@ -11,7 +11,7 @@ DRC：エラー 0、未配線 0、回路図との不一致 0（`production/drc_r
 | 板厚 / 層数 | 1.6 mm / 2層（JLCPCB 標準仕様でそのまま発注可） |
 | 最小配線幅 / クリアランス | 0.3 mm（電源・MB側は 0.5 mm）/ 0.2 mm |
 | 実装 | 全部品スルーホール（手はんだ） |
-| GND | 左側が マザーボード側 `GND_MB`、右側が USB側 `GND`。両面ベタで分け、境界に幅 2 mm の銅箔なし帯（配線・ビア禁止）を設けています。両者をまたぐのはフォトリレー U2/U3 とフォトカプラ U4 だけです |
+| GND | 左側が マザーボード側 `GND_MB`、右側が USB側 `GND`。両面ベタで分け、境界に幅 2 mm の銅箔なし帯（配線・ビア禁止）を設けています。両者をまたぐのはフォトリレー U2/U3 とフォトカプラ U4 だけです。表裏のベタはスティッチングビア（GND 5 個、GND_MB 19 個）でつなぎ、配線で区切られたベタの島にもそれぞれビアを入れています（`scripts/stitch.py`、確認は `scripts/check_islands.py`） |
 
 ## 小型化のための配置
 
@@ -86,7 +86,7 @@ KiCad 9（`kicad/kicad:9.0` Docker イメージで確認）と Freerouting 1.9 �
 ```sh
 kicad-cli sch export netlist -o rb.net remotebutton.kicad_sch
 python3 scripts/build_pcb.py rb.net remotebutton.kicad_pcb   # 外形・配置・ベタ・禁止帯
-FREEROUTING_JAR=freerouting-1.9.0.jar scripts/route.sh        # DSN → Freerouting → SES 取り込み
+FREEROUTING_JAR=freerouting-1.9.0.jar scripts/route.sh        # DSN → Freerouting → SES 取り込み → スティッチングビア
 KICAD9_3DMODEL_DIR=... sh scripts/export.sh                   # DRC と production/ への出力
 ```
 
