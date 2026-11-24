@@ -17,7 +17,7 @@ KICAD_FP = "/usr/share/kicad/footprints"
 PROJ_FP = {"remotebutton": "remotebutton.pretty"}
 
 # ---- board geometry (mm). Origin = top-left corner of the board, y down ----
-W, H = 45.0, 32.0
+W, H = 45.0, 35.0
 HOLE_INSET = 3.5
 OX, OY = 100.0, 100.0  # place the board away from the sheet origin
 
@@ -81,10 +81,10 @@ place = {
     "R9": (RB, 18.0, 0),
     "R10": (RB, 21.0, 0),
     # below the XIAO
-    "R8": (21.3, 27.4, 0),
+    "R8": (21.3, 27.0, 0),
     "R11": (21.3, 30.4, 0),
     # on-board RGB LED (lights through the white 3D-printed case)
-    "D1": (27.0, 28.9, 0),
+    "D1": (27.5, 29.6, 0),
 }
 HOLES = [(HOLE_INSET, HOLE_INSET), (W - HOLE_INSET, HOLE_INSET),
          (HOLE_INSET, H - HOLE_INSET), (W - HOLE_INSET, H - HOLE_INSET)]
@@ -157,6 +157,11 @@ for ref, c in comps.items():
         fp.Reference().SetVisible(False)
 
     if ref == "D1":
+        # the cathode pad sits between two other pads, so thermal spokes cannot reach
+        # the pour on both layers: connect it solid
+        for pad in fp.Pads():
+            if pad.GetNumber() == "2":
+                pad.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
         fp.Reference().SetPosition(fp.GetPosition() + pcbnew.VECTOR2I(pcbnew.FromMM(10.0), 0))
         fp.Reference().SetTextAngleDegrees(0)
     if ref[0] == "Q":
@@ -290,7 +295,7 @@ for ref in ("J1", "J2", "J3", "J4", "J5"):
     a, b = ("+", "-") if ref == "J5" else ("S", "G")
     text(a, x - 2.0, y, 0.8)
     text(b, x - 2.0, y + PITCH, 0.8)
-text("remotebutton v0.3", W / 2 + 3, 1.3, 0.9, pcbnew.B_SilkS)
+text("remotebutton v0.4", W / 2 + 3, 1.3, 0.9, pcbnew.B_SilkS)
 
 pcbnew.SaveBoard(OUT, board)
 
