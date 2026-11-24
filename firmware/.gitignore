@@ -1,3 +1,4 @@
-# ESPHome build output and secrets
+# ESPHome / PlatformIO build output and secrets
 .esphome/
+.pio/
 secrets.yaml
