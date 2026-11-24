@@ -17,7 +17,7 @@ KICAD_FP = "/usr/share/kicad/footprints"
 PROJ_FP = {"remotebutton": "remotebutton.pretty"}
 
 # ---- board geometry (mm). Origin = top-left corner of the board, y down ----
-W, H = 60.0, 45.0
+W, H = 45.0, 32.0
 HOLE_INSET = 3.5
 OX, OY = 100.0, 100.0  # place the board away from the sheet origin
 
@@ -41,52 +41,56 @@ for m in re.finditer(r'\(net \(code "\d+"\) \(name "([^"]+)"\)(.*?)(?=\(net \(co
         pad_net[(ref, pin)] = name
 
 # ---- placement: ref -> (x, y, rotation_deg) ----
-HY = H - HOLE_INSET          # header row y
-HX0 = 9.0                    # first header pin x
+# Layout (y down):
+#   left strip  : GND_MB domain. J1-J5 in one column, photorelay/photocoupler MB pins
+#   right part  : GND domain. XIAO on pin sockets with USB-C at the right edge.
+#                 Low parts (horizontal resistors, TO-92 <= 5 mm) sit under the XIAO;
+#                 the socketed XIAO (8.5 mm) is unplugged to reach them.
 PITCH = 2.54
-HSTEP = 2 * PITCH + 1.27   # 2-pin housings with a 1.27 mm gap
-J6X = HX0 + 4 * HSTEP + PITCH + 5.06  # isolation gap before J6
+HCX = 8.75                   # header column x (clear of the M3 screw heads)
+HY0 = 4.0                    # J1 pin 1 y
+OUTX, INX = 15.3, 22.92      # opto MB-side pin column / USB-side pin column
+CX, CY = W - 10.5, 16.5      # XIAO centre
+RA, RB = CX - 9.0, CX + 1.38 # under-XIAO resistor columns (pad 1 x)
 place = {
-    # connectors along the bottom edge, pin 1 on the left
-    "J1": (HX0 + 0 * HSTEP, HY, 90),
-    "J2": (HX0 + 1 * HSTEP, HY, 90),
-    "J3": (HX0 + 2 * HSTEP, HY, 90),
-    "J4": (HX0 + 3 * HSTEP, HY, 90),
-    "J5": (HX0 + 4 * HSTEP, HY, 90),
-    "J6": (J6X, HY, 90),
-    # XIAO on the right edge, USB-C toward +X (board edge)
-    "U1": (W - 10.55, 20.0, 0),
-    # photorelays: LED pins (1,2) on top / GND side, MOSFET pins (3,4) toward the MB side
-    "U2": (11.0, 22.0, 270),
-    "U3": (22.0, 22.0, 270),
-    # PS817: LED pins (1,2) at the bottom / MB side, transistor (3,4) on top
-    "U4": (31.0, 29.62, 90),
-    # power channel driver
-    "R3": (8.0, 6.5, 0),
-    "R1": (8.0, 10.0, 0),
-    "R2": (8.0, 13.5, 0),
-    "Q1": (9.5, 18.0, 0),
-    # reset channel driver
-    "R6": (19.5, 6.5, 0),
-    "R4": (19.5, 10.0, 0),
-    "R5": (19.5, 13.5, 0),
-    "Q2": (21.0, 18.0, 0),
-    # PLED sense pull-up
-    "R8": (30.0, 13.5, 0),
-    # PLED series resistor (MB side)
-    "R7": (19.0, 34.5, 0),
-    # RGB resistors, below the XIAO
-    "R9": (41.5, 31.0, 0),
-    "R10": (41.5, 34.0, 0),
-    "R11": (41.5, 37.0, 0),
+    # MB connectors: one column on the left, pin 1 on top (pin 2 below)
+    "J1": (HCX, HY0 + 0 * 2 * PITCH, 0),
+    "J2": (HCX, HY0 + 1 * 2 * PITCH, 0),
+    "J3": (HCX, HY0 + 2 * 2 * PITCH, 0),
+    "J4": (HCX, HY0 + 3 * 2 * PITCH, 0),
+    "J5": (HCX, HY0 + 4 * 2 * PITCH, 0),
+    # XIAO, USB-C toward +X (right board edge)
+    "U1": (CX, CY, 0),
+    # photorelays: pin 1/2 (LED) on the right = USB side, pin 3/4 (MOSFET) on the left = MB side
+    "U2": (INX, 10.0, 180),
+    "U3": (INX, 17.0, 180),
+    # PS817: pin 1/2 (LED) on the left = MB side, pin 3/4 (transistor) on the right
+    "U4": (OUTX, 21.0, 0),
+    # PLED series resistor (MB side), standing
+    "R7": (12.8, 27.0, 270),
+    # drivers above the XIAO
+    "Q1": (24.0, 3.6, 0),
+    "Q2": (30.5, 3.6, 0),
+    # under the XIAO (between the socket rows)
+    "R3": (RA, 12.0, 0),
+    "R6": (RA, 15.0, 0),
+    "R2": (RA, 18.0, 0),
+    "R5": (RA, 21.0, 0),
+    "R1": (RB + 7.62, 12.0, 180),
+    "R4": (RB + 7.62, 15.0, 180),
+    "R9": (RB, 18.0, 0),
+    "R10": (RB, 21.0, 0),
+    # below the XIAO
+    "R8": (21.3, 27.4, 0),
+    "R11": (21.3, 30.4, 0),
+    "J6": (27.0, 29.3, 90),
 }
 HOLES = [(HOLE_INSET, HOLE_INSET), (W - HOLE_INSET, HOLE_INSET),
          (HOLE_INSET, H - HOLE_INSET), (W - HOLE_INSET, H - HOLE_INSET)]
 
-# Isolation boundary between GND (USB/XIAO side) and GND_MB (motherboard side).
-# MB domain = rectangle x[0, XB] y[YB, H]
-XB = (HX0 + 4 * HSTEP + PITCH + J6X) / 2  # between J5 pin 2 and J6 pin 1
-YB = 25.81
+# Isolation boundary between GND (USB/XIAO side) and GND_MB (motherboard side):
+# MB domain = x < XB (full height)
+XB = (OUTX + INX) / 2
 GAP = 2.0              # copper-free gap between the two domains
 
 board = pcbnew.BOARD()
@@ -150,9 +154,18 @@ for ref, c in comps.items():
             pad.SetNet(netinfo[n])
     if ref[0] == "J":
         fp.Reference().SetVisible(False)
+
     if ref[0] == "Q":
-        fp.Reference().SetPosition(fp.GetPosition() + pcbnew.VECTOR2I(pcbnew.FromMM(-3.6), 0))
-    if ref[0] == "R":
+        dx = -2.6 if ref == "Q1" else 5.4
+        fp.Reference().SetPosition(fp.GetPosition() + pcbnew.VECTOR2I(pcbnew.FromMM(dx), 0))
+    if ref in ("U2", "U3", "U4"):
+        fp.Reference().SetPosition(fp.GetBoundingBox(False).GetCenter())
+        fp.Reference().SetTextAngleDegrees(0)
+    if ref in ("R7", "R8", "R11"):  # standing resistors: reference beside the body
+        d = (2.6, 1.3) if ref == "R7" else (-2.9, 0)
+        fp.Reference().SetPosition(fp.GetPosition() + pcbnew.VECTOR2I(pcbnew.FromMM(d[0]), pcbnew.FromMM(d[1])))
+        fp.Reference().SetTextAngleDegrees(0)
+    elif ref[0] == "R":
         fp.Reference().SetPosition(fp.GetBoundingBox(False).GetCenter())
         fp.Reference().SetTextSize(pcbnew.VECTOR2I(pcbnew.FromMM(0.8), pcbnew.FromMM(0.8)))
         fp.Reference().SetTextThickness(pcbnew.FromMM(0.12))
@@ -225,8 +238,8 @@ def zone(netname, pts, layer, prio=0):
 
 
 g = GAP / 2
-gnd_pts = [(0, 0), (W, 0), (W, H), (XB + g, H), (XB + g, YB - g), (0, YB - g)]
-mb_pts = [(0, YB + g), (XB - g, YB + g), (XB - g, H), (0, H)]
+gnd_pts = [(XB + g, 0), (W, 0), (W, H), (XB + g, H)]
+mb_pts = [(0, 0), (XB - g, 0), (XB - g, H), (0, H)]
 for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
     zone("GND", gnd_pts, layer)
     zone("GND_MB", mb_pts, layer)
@@ -241,8 +254,7 @@ k.SetDoNotAllowPads(False)
 k.SetDoNotAllowFootprints(False)
 k.SetLayerSet(pcbnew.LSET.AllCuMask())
 k.SetZoneName("ISOLATION_GAP")
-kp = [(0, YB - g), (XB + g, YB - g), (XB + g, H), (XB - g, H), (XB - g, YB + g), (0, YB + g)]
-add_outline(k, kp)
+add_outline(k, [(XB - g, 0), (XB + g, 0), (XB + g, H), (XB - g, H)])
 board.Add(k)
 
 
@@ -260,22 +272,30 @@ def text(t, x, y, size=0.8, layer=pcbnew.F_SilkS, rot=0, just=None):
     board.Add(tx)
 
 
-labels = {"J1": "MB PWR", "J2": "SW PWR", "J3": "MB RST", "J4": "SW RST", "J5": "PLED"}
-for ref, lab in labels.items():
+# right of the column: group name (POWER / RESET / PLED) and MB / SW per header
+groups = {"POWER": ("J1", "J2"), "RESET": ("J3", "J4"), "PLED": ("J5", "J5")}
+for name, (ja, jb) in groups.items():
+    ya, yb = place[ja][1], place[jb][1] + PITCH
+    text(name, HCX + 2.2, (ya + yb) / 2, 0.8, rot=90)
+for ref, lab in {"J1": "MB", "J2": "SW", "J3": "MB", "J4": "SW"}.items():
     x, y, _ = place[ref]
-    text(lab, x + PITCH / 2, y - 2.3, 0.8)
-    text("+  -" if ref == "J5" else "S  G", x + PITCH / 2, HY + 2.0, 0.8)
-text("R  G  B  K", place["J6"][0] + 1.5 * PITCH, HY + 2.0, 0.8)
-text("RGB", place["J6"][0] + 1.5 * PITCH + 6.0, HY + 2.0, 0.8)
-text("GND_MB", 3.2, YB + 2.5, 0.8)
-text("ISOLATED", 3.2, YB + 3.5, 0.5) if False else None
-text("remotebutton v0.1", 30.0, 2.2, 0.9, pcbnew.B_SilkS)
+    text(lab, x + 3.5, y + PITCH / 2, 0.8, rot=90)
+# left of the column: pin function
+for ref in ("J1", "J2", "J3", "J4", "J5"):
+    x, y, _ = place[ref]
+    a, b = ("+", "-") if ref == "J5" else ("S", "G")
+    text(a, x - 2.0, y, 0.8)
+    text(b, x - 2.0, y + PITCH, 0.8)
+jx, jy, _ = place["J6"]
+for i, t in enumerate("RGBK"):
+    text(t, jx + i * PITCH, jy - 2.0, 0.8)
+text("remotebutton v0.2", W / 2 + 3, 1.3, 0.9, pcbnew.B_SilkS)
 
 pcbnew.SaveBoard(OUT, board)
 
 # report pad coordinates for sanity
 for fp in board.GetFootprints():
-    if fp.GetReference() in ("U2", "U4", "J1", "J6", "Q1"):
+    if fp.GetReference() in ("U2", "U4", "J1", "J6", "Q1", "R7", "R3"):
         print(fp.GetReference(), [(p.GetNumber(), round(pcbnew.ToMM(p.GetPosition().x) - OX, 2),
                                    round(pcbnew.ToMM(p.GetPosition().y) - OY, 2)) for p in fp.Pads()])
 print("saved", OUT, len(comps), "parts")

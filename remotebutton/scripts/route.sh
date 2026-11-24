@@ -10,7 +10,7 @@ mkdir -p out
 $KICAD_PY -c 'import pcbnew; b=pcbnew.LoadBoard("remotebutton.kicad_pcb"); pcbnew.ExportSpecctraDSN(b, "out/remotebutton.dsn")'
 rm -f out/remotebutton.ses
 XV=""; [ -z "$DISPLAY" ] && command -v xvfb-run >/dev/null && XV="xvfb-run -a"
-timeout 900 $XV java -jar "$FREEROUTING_JAR" -de out/remotebutton.dsn -do out/remotebutton.ses -mp 40 > out/freerouting.log 2>&1
+timeout 900 $XV java -jar "$FREEROUTING_JAR" -de out/remotebutton.dsn -do out/remotebutton.ses -mp 100 > out/freerouting.log 2>&1
 $KICAD_PY -c '
 import pcbnew
 b = pcbnew.LoadBoard("remotebutton.kicad_pcb")
