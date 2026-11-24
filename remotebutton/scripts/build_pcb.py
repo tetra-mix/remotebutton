@@ -160,7 +160,7 @@ for ref, c in comps.items():
         # the cathode pad sits between two other pads, so thermal spokes cannot reach
         # the pour on both layers: connect it solid
         for pad in fp.Pads():
-            if pad.GetNumber() == "2":
+            if pad.GetNumber() == "3":
                 pad.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
         fp.Reference().SetPosition(fp.GetPosition() + pcbnew.VECTOR2I(pcbnew.FromMM(10.0), 0))
         fp.Reference().SetTextAngleDegrees(0)
@@ -295,7 +295,11 @@ for ref in ("J1", "J2", "J3", "J4", "J5"):
     a, b = ("+", "-") if ref == "J5" else ("S", "G")
     text(a, x - 2.0, y, 0.8)
     text(b, x - 2.0, y + PITCH, 0.8)
-text("remotebutton v0.4", W / 2 + 3, 1.3, 0.9, pcbnew.B_SilkS)
+# D1 lead functions (OptoSupply OSTA5131A datasheet: 1 G, 2 B, 3 K, 4 R)
+dx, dy, _ = place["D1"]
+for k, lab in enumerate("GBKR"):
+    text(lab, dx + k * 2.54, dy + 3.7, 0.8)
+text("remotebutton v0.5", W / 2 + 3, 1.3, 0.9, pcbnew.B_SilkS)
 
 pcbnew.SaveBoard(OUT, board)
 
