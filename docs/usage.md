@@ -11,47 +11,53 @@
 - D1（RGB LED）の足がシルクの G・B・K・R と合っていること
 - テスターで `GND` と `GND_MB` の間が導通していないこと
 
-## 2. ファームウェアを書き込む
+## 2. ファームウェアを書き込む（ESPHome）
 
-### Arduino IDE の場合
+ファームウェアは ESPHome の設定ファイル `firmware/remotebutton.yaml` です。
 
-1. Arduino IDE 2.x の「ファイル → 基本設定 → 追加のボードマネージャの URL」に次を追加します。
-   `https://espressif.github.io/arduino-esp32/package_esp32_index.json`
-2. ボードマネージャで **esp32 by Espressif Systems**（3.x 以降）をインストールします。
-3. `firmware/remotebutton/remotebutton.ino` を開きます（同じフォルダの `config.h`、`types.h`、`web_pages.h` も一緒に読み込まれます）。
-4. 「ツール」で次を選びます。
-   - ボード：**XIAO_ESP32C3**
-   - USB CDC On Boot：**Enabled**（シリアルモニタを使うため）
-5. XIAO を USB でつなぎ、ポートを選んで「書き込み」を押します。
+### 秘密情報を用意する
 
-追加のライブラリは不要です（ESP32 コアに含まれるものだけを使っています）。
+`firmware/secrets.yaml.example` を `firmware/secrets.yaml` にコピーし、次を書き換えます（`secrets.yaml` は git に含めません）。
 
-書き込めないときは、XIAO の **BOOT ボタンを押したまま USB を挿す**（または BOOT を押したまま RESET を押す）と書き込みモードになります。
+| キー | 内容 |
+|---|---|
+| `wifi_ssid` / `wifi_password` | 家の Wi-Fi（**2.4GHz**） |
+| `fallback_ap_password` | Wi-Fi につながらないときに開くアクセスポイントのパスワード（8 文字以上） |
+| `api_encryption_key` | Home Assistant 連携と OTA 更新の暗号化キー。`openssl rand -base64 32` で作れます |
+| `web_username` / `web_password` | Web 画面のユーザー名 / パスワード |
 
-### PlatformIO の場合
+Home Assistant の ESPHome アドオン（ESPHome Device Builder）を使う場合は、アドオンの「SECRETS」に同じキーを追加します。
+
+### 初回の書き込み（USB）
+
+**コマンドラインの場合**（Python 3.11 以降）
 
 ```sh
+pip install esphome
 cd firmware
-pio run -t upload        # 書き込み
-pio device monitor       # シリアルモニタ（115200bps）
+esphome run remotebutton.yaml      # ビルド → 書き込み → ログ表示
 ```
+
+XIAO を USB でつなぎ、ポートを聞かれたらシリアルポートを選びます。
+
+**ESPHome Device Builder（Home Assistant アドオン）の場合**
+
+1. 「NEW DEVICE」→「CONTINUE」で適当な名前のデバイスを作り、編集画面で `remotebutton.yaml` の内容に置き換えます（`name:` は `remotebutton` のままにしておくと、ホスト名が `remotebutton.local` になります）。
+2. 「INSTALL」→「Plug into this computer」または「Manual download」で書き込みます（ブラウザから書き込むには Chrome / Edge が必要です）。
+
+書き込めないときは、XIAO の **BOOT ボタンを押したまま USB を挿す**と書き込みモードになります。
 
 ### 設定値の変更
 
-ピン番号、ボタンを押す時間、PLED の判定時間、設定用 AP のパスワードなどは `firmware/remotebutton/config.h` にまとめてあります。設定用 AP のパスワード（初期値 `remotebutton`）は、必要なら書き込み前に変えてください。
+ボタンを押す時間や PLED の判定時間は、`remotebutton.yaml` 先頭の `substitutions` にまとめてあります。ピン番号は回路図どおりなので、基板を変えない限り変更は不要です。
 
-## 3. Wi-Fi を設定する
+## 3. Wi-Fi と Home Assistant につなぐ
 
-1. XIAO に USB で電源を入れると、状態 LED が **紫に点滅** し、Wi-Fi のアクセスポイント `RemoteButton-XXXX` が現れます。
-2. スマートフォンや PC からこの Wi-Fi に接続します（パスワード `remotebutton`）。設定画面が自動で開かない場合は `http://192.168.4.1/setup` を開きます。
-3. 次を入力して「保存して再起動」を押します。
-   - Wi-Fi の SSID とパスワード（**2.4GHz** のネットワーク）
-   - ホスト名（初期値 `remotebutton`）
-   - Web 画面のユーザー名（初期値 `admin`）とパスワード（8 文字以上、OTA 更新のパスワードも兼ねます）
-   - 状態 LED の明るさ
-4. 再起動して Wi-Fi につながると、LED が PC の状態の色（赤 = OFF など）になります。
+1. 書き込んだ後、XIAO が `secrets.yaml` の Wi-Fi につながると、状態 LED が PC の状態の色（PC につなぐ前は赤 = OFF）になります。つながらない間は **青の速い点滅** です。
+2. Home Assistant を使っている場合は「設定 → デバイスとサービス」に RemoteButton が見つかったと表示されるので、「設定」を押して `api_encryption_key` を入力します。
+3. Home Assistant を使わない場合も、`http://remotebutton.local/` の Web 画面で操作できます。
 
-設定は後から `http://remotebutton.local/setup` で変更できます。
+Wi-Fi に 1 分ほどつながらないと、アクセスポイント `RemoteButton Fallback` が開きます。スマートフォンから接続（パスワードは `fallback_ap_password`）すると設定画面が開くので、別の Wi-Fi を設定できます。
 
 ## 4. PC に取り付ける
 
@@ -68,58 +74,57 @@ TLP225A は向きのある MOSFET 出力です。初めてつなぐ前に、PC �
 
 ## 5. 操作する
 
-ブラウザで `http://remotebutton.local/`（または IP アドレス）を開き、ユーザー名とパスワードを入力します。
+### Home Assistant
 
-| ボタン | 動作 |
+RemoteButton デバイスに次のエンティティが出ます。
+
+| エンティティ | 動作 |
 |---|---|
-| 電源ON | PC が OFF / スリープのときに電源ボタンを短く押します |
-| シャットダウン | PC が ON のときに電源ボタンを短く押します（OS の設定に従ってシャットダウン） |
-| 電源ボタン（短押し） | 状態に関係なく電源ボタンを短く押します |
-| リセット | リセットボタンを押します（確認あり） |
-| 強制OFF（長押し） | 電源ボタンを 6 秒押し続けます（確認あり） |
+| Power On | PC が OFF / スリープのときに電源ボタンを短く押します（ON のときは何もしません） |
+| Shutdown | PC が ON のときに電源ボタンを短く押します（OS の設定に従ってシャットダウン） |
+| Power | 状態に関係なく電源ボタンを短く押します |
+| Reset | リセットボタンを押します |
+| Force Off | 電源ボタンを 6 秒押し続けます |
+| PC State / PC Power | PC の状態（on / off / sleep） |
 
-画面は 2 秒ごとに PC の状態（ON / OFF / スリープ）を更新します。
+自動化の例（毎朝 8 時に PC を起動）：
 
-Windows で「シャットダウン」を使う場合は、「電源ボタンを押したときの動作」を「シャットダウン」にしておいてください（コントロールパネル → 電源オプション）。
+```yaml
+automation:
+  - alias: PC を朝起動
+    triggers:
+      - trigger: time
+        at: "08:00:00"
+    actions:
+      - action: button.press
+        target:
+          entity_id: button.remotebutton_power_on
+```
+
+エンティティ ID は Home Assistant の設定によって変わることがあります。デバイスの画面で確認してください。
+
+### Web 画面
+
+ブラウザで `http://remotebutton.local/`（または IP アドレス）を開き、`web_username` / `web_password` でログインします。各ボタンの「PRESS」で操作でき、PC State で状態が分かります。
+
+Windows で「Shutdown」を使う場合は、「電源ボタンを押したときの動作」を「シャットダウン」にしておいてください（コントロールパネル → 電源オプション）。
 
 ### コマンドラインから使う
 
+Web 画面と同じ認証（Digest）で REST API が使えます。
+
 ```sh
 # 状態
-curl -u admin:パスワード http://remotebutton.local/api/status
+curl --digest -u admin:パスワード 'http://remotebutton.local/text_sensor/PC%20State'
 
-# 電源 ON
-curl -u admin:パスワード -X POST -H 'X-Requested-With: curl' http://remotebutton.local/api/on
-
-# シャットダウン / リセット / 強制 OFF
-curl -u admin:パスワード -X POST -H 'X-Requested-With: curl' http://remotebutton.local/api/off
-curl -u admin:パスワード -X POST -H 'X-Requested-With: curl' http://remotebutton.local/api/reset
-curl -u admin:パスワード -X POST -H 'X-Requested-With: curl' http://remotebutton.local/api/force-off
+# 電源 ON / シャットダウン / リセット / 強制 OFF
+curl --digest -u admin:パスワード -X POST 'http://remotebutton.local/button/Power%20On/press'
+curl --digest -u admin:パスワード -X POST 'http://remotebutton.local/button/Shutdown/press'
+curl --digest -u admin:パスワード -X POST 'http://remotebutton.local/button/Reset/press'
+curl --digest -u admin:パスワード -X POST 'http://remotebutton.local/button/Force%20Off/press'
 ```
 
-`X-Requested-With` ヘッダーがないと 403 になります（他のサイトから勝手に操作されないための対策です）。API の詳細は [仕様](specifications.md#http-api) を参照してください。
-
-### Home Assistant から使う（例）
-
-```yaml
-rest_command:
-  pc_power_on:
-    url: http://remotebutton.local/api/on
-    method: POST
-    username: admin
-    password: !secret remotebutton_password
-    headers:
-      X-Requested-With: home-assistant
-
-binary_sensor:
-  - platform: rest
-    name: PC Power
-    resource: http://remotebutton.local/api/status
-    username: admin
-    password: !secret remotebutton_password
-    value_template: "{{ value_json.pc == 'on' }}"
-    scan_interval: 10
-```
+API の一覧は [仕様](specifications.md#web-画面の-rest-api) を参照してください。
 
 ## 状態 LED の見方
 
@@ -129,34 +134,36 @@ binary_sensor:
 | 赤 点灯（暗め） | PC 電源 OFF |
 | 橙 ゆっくり明滅 | PC スリープ |
 | 白 点灯 | ボタンを押している最中 |
-| 紫 点滅 | 設定用アクセスポイントが開いている |
-| 青 速い点滅 | Wi-Fi に接続中 / 切断された |
+| 青 速い点滅 | Wi-Fi に接続していない |
 
-## OTA（Wi-Fi 経由）でファームウェアを更新する
+明るさは Home Assistant や Web 画面の「Status LED Brightness」で変えられます（0 で消灯）。
 
-Wi-Fi につながった後は、Arduino IDE の「ツール → ポート」に `remotebutton at 192.168.x.x`（ネットワークポート）が出ます。これを選んで書き込むと、Web 画面と同じパスワードを聞かれます。PlatformIO では `firmware/platformio.ini` の `[env:xiao_esp32c3]` に次を追加して `pio run -t upload` します。
+## ファームウェアを更新する（OTA）
 
-```ini
-upload_protocol = espota
-upload_port = remotebutton.local
-upload_flags = --auth=パスワード
+一度書き込んだ後は Wi-Fi 経由で更新できます。
+
+```sh
+esphome run remotebutton.yaml --device remotebutton.local
 ```
+
+ESPHome Device Builder では「INSTALL」→「Wirelessly」を選びます。OTA は `api_encryption_key` で暗号化されます。
 
 ## 設定を初期化する
 
-次のどれかで Wi-Fi やパスワードの設定を消去して、設定用アクセスポイントからやり直せます。
+次のどちらかで、Wi-Fi など保存された設定を初期化できます。
 
-- XIAO の **BOOT ボタンを 5 秒以上押して離す**（LED が橙の速い点滅 → 赤の点灯になったら離す）
-- 設定画面の「設定を初期化」
-- シリアルコンソールで `factory-reset`
+- XIAO の **BOOT ボタンを 5〜30 秒押して離す**
+- Home Assistant / Web 画面の「Factory Reset RemoteButton」ボタン（初期状態では無効になっているので、Home Assistant で有効にしてから押します）
+
+初期化後は `secrets.yaml` に書いた Wi-Fi に再接続します。
 
 ## うまく動かないとき
 
 | 症状 | 確認すること |
 |---|---|
-| 設定用 AP が出ない | LED が紫に点滅しているか。保存済みの Wi-Fi があるときは、つながらない状態が 30 秒続くまで AP は開きません |
-| `remotebutton.local` が開けない | mDNS に対応していない環境（古い Android など）では IP アドレスで開きます。IP はシリアルモニタやルーターの管理画面で確認できます |
-| PC の状態が常に OFF | J5 の + / − の向き、R7 のはんだ付け、PLED ピンの位置を確認します |
-| ON とスリープを行き来する | マザーボードの PLED が PWM で減光されている可能性があります。`config.h` の `PLED_DEBOUNCE_MS` を大きくしてください |
-| 電源ボタンを押しても反応しない | J1 の向き（ピン 1 が PWRBTN#）、TLP225A の向き、USB 5V が来ているかを確認します。シリアルコンソールの `power` コマンドでも試せます |
+| Wi-Fi につながらない（青の点滅が続く） | 2.4GHz の SSID か、`secrets.yaml` の値が正しいか。`esphome logs remotebutton.yaml` で USB からログを見られます |
+| `remotebutton.local` が開けない | mDNS に対応していない環境では IP アドレスで開きます。IP はログやルーターの管理画面で確認できます |
+| PC State が常に off | J5 の + / − の向き、R7 のはんだ付け、PLED ピンの位置を確認します。「Power LED」センサーが PC の電源 LED と連動しているかも見てください |
+| on と sleep を行き来する | マザーボードの PLED が PWM で減光されている可能性があります。`substitutions` の `pled_debounce` を大きくしてください |
+| ボタンを押しても反応しない | J1 の向き（ピン 1 が PWRBTN#）、TLP225A の向き、USB 5V が来ているか。続けて押した場合は 1 秒の待ち時間中で無視されている可能性があります（ログに出ます） |
 | PC の電源を切ると RemoteButton も落ちる | USB ポートが S5 で給電されていません。BIOS の ErP / USB 給電設定を確認するか、別の USB ポートや USB 充電器を使います |

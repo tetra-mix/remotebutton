@@ -23,7 +23,7 @@ RemoteButton は、PC のケースの電源ボタン / リセットボタンと�
 
 ## ピン割り当て（XIAO ESP32-C3）
 
-回路図 `remotebutton.kicad_sch` から書き出したネットリストに基づきます。ファームウェアでは `firmware/remotebutton/config.h` で定義しています。
+回路図 `remotebutton.kicad_sch` から書き出したネットリストに基づきます。ファームウェアでは `firmware/remotebutton.yaml` で使っています。
 
 | XIAO ピン | GPIO | ネット | 方向 | 内容 |
 |---|---|---|---|---|
@@ -75,34 +75,45 @@ R7 は 0 Ω が初期値です。マザーボードの PLED 出力は本来ケ�
 
 ## ファームウェアの仕様
 
-### ボタン操作
+ファームウェアは [ESPHome](https://esphome.io/) の設定ファイル `firmware/remotebutton.yaml` です（ESPHome 2026.11 以降、フレームワークは ESP-IDF）。Home Assistant にはネイティブ API で自動登録され、内蔵の Web 画面からも操作できます。
 
-| 操作 | 押す時間 | 実行条件 | 内容 |
-|---|---|---|---|
-| `power` | 300 ms（`?ms=` で 50〜10000 ms を指定可） | なし | 電源ボタンを短く押す |
-| `on` | 300 ms | PC が ON 以外（OFF / スリープ） | 電源を入れる / スリープから復帰 |
-| `off` | 300 ms | PC が ON | 電源ボタンを短く押す。OS の「電源ボタンを押したときの動作」（通常はシャットダウン）に従います |
-| `force-off` | 6000 ms | なし | 電源ボタンの長押し（ATX は 4 秒以上で強制 OFF） |
-| `reset` | 300 ms | なし | リセットボタンを押す |
+### エンティティ
 
-- 同時に押せるボタンは 1 つだけです。操作中に別の操作を送るとエラー（HTTP 409）になります
-- 前の操作が終わってから 1 秒間は次の操作を受け付けません
-- ボタンを離すタイミングはハードウェアタイマー（esp_timer）で決めているので、Web 処理が重くても押し時間は延びません。念のため最大 10 秒で必ず離します
-- 起動直後・OTA 更新開始時・再起動前には出力を必ず LOW（開）にします
+| 種類 | 名前 | 内容 |
+|---|---|---|
+| ボタン | Power | 電源ボタンを短く押す（300 ms）。状態に関係なく押します |
+| ボタン | Power On | PC が ON 以外（OFF / スリープ / 不明）のときだけ短押し。電源 ON / スリープ復帰 |
+| ボタン | Shutdown | PC が ON のときだけ短押し。OS の「電源ボタンを押したときの動作」（通常はシャットダウン）に従います |
+| ボタン | Force Off | 電源ボタンを 6 秒押し続ける（ATX は 4 秒以上で強制 OFF） |
+| ボタン | Reset | リセットボタンを押す（300 ms） |
+| テキストセンサー | PC State | `on` / `off` / `sleep` / `unknown` |
+| バイナリセンサー | PC Power | PC State が `on` のとき ON |
+| バイナリセンサー | Power LED | PLED の点灯そのもの（診断用） |
+| 数値 | Status LED Brightness | 状態 LED の明るさ 0〜100 %（0 で消灯、初期値 50 %、再起動後も保持） |
+| センサー | Wi-Fi Signal / Uptime | 電波強度 / 稼働時間 |
+| ボタン | Restart RemoteButton | ESP32 の再起動 |
+| ボタン | Factory Reset RemoteButton | 設定（Wi-Fi など）の初期化。初期状態では無効 |
 
-時間は `config.h` の `POWER_PRESS_MS`、`RESET_PRESS_MS`、`FORCE_OFF_PRESS_MS` などで変えられます。
+### ボタン操作の安全策
+
+- リレー出力（GPIO5 / GPIO6）は Home Assistant に公開しない内部スイッチで、`restore_mode: ALWAYS_OFF`。起動時は最優先（priority 800）で OFF にします
+- 押す処理は 1 つのスクリプト（`mode: single`）にまとめているので、押している最中と押した後 1 秒間は次の操作を受け付けません（ログに警告が出て無視されます）
+- 電源とリセットのリレーは `interlock` で同時に閉じないようにしています
+- スクリプトが動いていないのにリレーが閉じていたら 0.5 秒ごとの監視で開きます。OTA 更新の開始時もリレーを開きます
+
+押す時間などは YAML 先頭の `substitutions`（`power_press_ms`、`reset_press_ms`、`force_off_press_ms`、`press_cooldown`）で変えられます。
 
 ### PC の状態判定
 
-PLED_SENSE を 5 ms ごとに読み、30 ms 以上安定した変化だけをエッジとして数えます。
+PLED_SENSE（GPIO7、反転入力）に 30 ms のデバウンス（`delayed_on_off`）をかけ、変化した時刻を直近 3 回分記録します。100 ms ごとに次のように判定します。
 
 | 状態 | 条件 |
 |---|---|
 | `on` | 3 秒以上変化なしで PLED 点灯 |
 | `off` | 3 秒以上変化なしで PLED 消灯 |
-| `sleep` | 直近 6 秒にエッジが 3 回以上（点滅） |
+| `sleep` | 直近 3 回の変化が 6 秒以内に収まっている（点滅） |
 
-起動時は、その時点の PLED の状態をそのまま採用します。ON ↔ OFF が切り替わった直後の 3 秒間は前の状態のままです。マザーボードの点滅がこれより遅い / 速い場合は `config.h` の `PLED_STEADY_MS`、`PLED_BLINK_WINDOW_MS`、`PLED_BLINK_EDGES` を調整してください。
+起動時は、その時点の PLED の状態をそのまま採用します。ON ↔ OFF が切り替わった直後の 3 秒間は前の状態のままです。マザーボードの点滅がこれより遅い / 速い場合は `substitutions` の `pled_steady_ms`、`pled_blink_window_ms`、`pled_debounce` を調整してください。
 
 ### 状態 LED（D1）
 
@@ -112,52 +123,39 @@ PLED_SENSE を 5 ms ごとに読み、30 ms 以上安定した変化だけをエ
 | 赤 点灯（暗め） | PC 電源 OFF |
 | 橙 ゆっくり明滅 | PC スリープ |
 | 白 点灯 | ボタンを押している最中 |
-| 紫 点滅（1 秒周期） | 設定用アクセスポイントが開いている |
-| 青 速い点滅 | Wi-Fi に接続中 / 切断された |
-| 橙 速い点滅 → 赤 点灯 | BOOT ボタン長押し中（赤になったら離すと初期化） |
+| 青 速い点滅 | Wi-Fi に接続していない（接続中 / 切断 / フォールバック AP 動作中） |
+| 薄い白 | PC の状態がまだ分からない |
 
-明るさは設定画面で 0〜255（0 で消灯）を選べます。初期値 128。
+明るさは「Status LED Brightness」で変えられます。点滅・明滅の効果は ESPHome の light effect（strobe / pulse）を使っているため、効果中は明るさの設定が効きにくいことがあります。
 
 ### ネットワーク
 
 | 項目 | 内容 |
 |---|---|
-| Wi-Fi | 2.4GHz（ESP32-C3 は 5GHz 非対応） |
-| 設定用 AP | SSID `RemoteButton-XXXX`（XXXX は MAC の下 4 桁）、パスワード `remotebutton`、`http://192.168.4.1/setup`（キャプティブポータル対応） |
-| AP が開く条件 | Wi-Fi 未設定のとき / 保存した Wi-Fi に 30 秒つながらないとき（接続の再試行は続けます） |
-| Web UI | `http://<ホスト名>.local/`（mDNS、初期ホスト名 `remotebutton`）または IP アドレス |
-| 認証 | HTTP Basic 認証（ユーザー名初期値 `admin`、パスワードは初回設定で 8 文字以上を必須） |
-| CSRF 対策 | 操作 API は POST + `X-Requested-With` ヘッダー必須。設定フォームは起動ごとのトークンで確認 |
-| OTA 更新 | ArduinoOTA（パスワードは Web パスワードと同じ） |
-| 設定の保存先 | ESP32 の NVS（Preferences、名前空間 `rb`） |
+| Wi-Fi | 2.4GHz（ESP32-C3 は 5GHz 非対応）。SSID / パスワードは `secrets.yaml` で設定 |
+| フォールバック AP | 設定した Wi-Fi につながらないとき `RemoteButton Fallback` が開きます（パスワードは `fallback_ap_password`）。接続するとキャプティブポータルで Wi-Fi を設定し直せます |
+| Home Assistant | ESPHome ネイティブ API（ポート 6053、`api_encryption_key` で暗号化） |
+| Web 画面 | `http://remotebutton.local/`（ESPHome web_server v3）。Digest 認証（`web_username` / `web_password`） |
+| OTA 更新 | ESPHome OTA（API と同じキーで暗号化）。Web 画面からのファームウェア更新は無効にしています |
+| 初期化 | XIAO の BOOT ボタンを 5〜30 秒押して離す、または「Factory Reset RemoteButton」ボタン |
 
-HTTP（暗号化なし）なので、**インターネットに直接公開しないでください**。外出先から使う場合は VPN（Tailscale、WireGuard など）経由にしてください。
+Web 画面は HTTP（暗号化なし）なので、**インターネットに直接公開しないでください**。外出先からは Home Assistant のリモートアクセスや VPN（Tailscale、WireGuard など）経由で使ってください。
 
-### HTTP API
+### Web 画面の REST API
 
-すべて Basic 認証が必要です。操作系は `POST` で、`X-Requested-With` ヘッダー（値は任意）を付けます。
+ESPHome の web_server はエンティティ名で URL を作ります（スペースは `%20`）。Digest 認証が必要です。
 
 | メソッド | パス | 内容 |
 |---|---|---|
-| GET | `/api/status` | 状態を JSON で返す |
-| POST | `/api/power` | 電源ボタン短押し（`?ms=500` で押す時間を指定） |
-| POST | `/api/on` | 電源 ON（ON のときは何もしないで 409） |
-| POST | `/api/off` | シャットダウン（ON 以外のときは何もしないで 409） |
-| POST | `/api/force-off` | 強制 OFF（6 秒長押し） |
-| POST | `/api/reset` | リセット |
+| GET | `/text_sensor/PC%20State` | PC の状態（`{"id":...,"value":"on","state":"on"}` のような JSON） |
+| GET | `/binary_sensor/PC%20Power` | PC が ON か |
+| POST | `/button/Power/press` | 電源ボタン短押し |
+| POST | `/button/Power%20On/press` | 電源 ON（ON のときは何もしません） |
+| POST | `/button/Shutdown/press` | シャットダウン（ON のときだけ） |
+| POST | `/button/Force%20Off/press` | 強制 OFF（6 秒長押し） |
+| POST | `/button/Reset/press` | リセット |
 
-`/api/status` の例：
-
-```json
-{"pc":"on","pled":true,"busy":false,"pressing":"none","last_action":"on","last_action_ago":42,
- "uptime":3600,"ssid":"home-wifi","rssi":-58,"ip":"192.168.1.50","hostname":"remotebutton","version":"1.0.0"}
-```
-
-操作 API の応答は成功時 `{"ok":true,"message":"..."}`（200）、失敗時 `{"ok":false,"error":"..."}`（409 など）です。
-
-### シリアルコンソール
-
-USB シリアル（115200bps）で次のコマンドが使えます。`status`、`power [ms]`、`on`、`off`、`force-off`、`reset`、`factory-reset`、`reboot`、`help`。
+`/events` に接続すると状態の変化を Server-Sent Events で受け取れます。
 
 ## 未検証の項目
 

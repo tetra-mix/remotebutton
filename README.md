@@ -7,12 +7,12 @@ Seeed Studio XIAO ESP32-C3 を使い、ケースのボタンと並列にマザ�
 
 ## 特徴
 
-- **電源 ON / シャットダウン / リセット / 強制 OFF** をブラウザや HTTP API から操作
+- **電源 ON / シャットダウン / リセット / 強制 OFF** を Home Assistant や内蔵の Web 画面から操作（ファームウェアは [ESPHome](https://esphome.io/)）
 - マザーボードの電源 LED を読み取って **PC の状態（ON / OFF / スリープ）を表示**
 - フォトリレー（TLP225A）とフォトカプラ（PS817）で **マザーボードと電気的に分離**（GND も分けています）
 - **ケースのボタンはそのまま使える**（基板上で並列接続）
 - 基板上の **RGB LED** で状態表示（白い 3D プリントのケース越しに光らせる想定）
-- Wi-Fi 設定はスマートフォンからアクセスポイント経由で行えます。OTA 更新にも対応
+- Home Assistant に自動で登録され、OTA（Wi-Fi 経由）でファームウェアを更新できます
 - 全部品スルーホール、45 × 35 mm の 2 層基板
 
 ## 構成
@@ -32,7 +32,7 @@ USB 5V（S5 でも給電されるポート）
 | ドキュメント | 内容 |
 |---|---|
 | [docs/usage.md](docs/usage.md) | 組み立て、書き込み、Wi-Fi 設定、PC への取り付け、操作方法、トラブルシューティング |
-| [docs/specifications.md](docs/specifications.md) | ピン割り当て、電気的仕様、ファームウェアの動作、HTTP API |
+| [docs/specifications.md](docs/specifications.md) | ピン割り当て、電気的仕様、ファームウェア（ESPHome）の動作、REST API |
 | [docs/bom.md](docs/bom.md) | 部品表 |
 | [remotebutton/PCB_NOTES.md](remotebutton/PCB_NOTES.md) | 基板の寸法、ケース設計用の座標、はんだ付けの順番、再生成手順 |
 | [remotebutton/CIRCUIT_DRAFT.md](remotebutton/CIRCUIT_DRAFT.md) | 回路の考え方と未検証事項 |
@@ -40,14 +40,14 @@ USB 5V（S5 でも給電されるポート）
 ## クイックスタート
 
 1. [部品表](docs/bom.md) の部品を基板にはんだ付けします。
-2. Arduino IDE（ボード：**XIAO_ESP32C3**、esp32 コア 3.x 以降）で `firmware/remotebutton/remotebutton.ino` を書き込みます。
-3. Wi-Fi `RemoteButton-XXXX`（パスワード `remotebutton`）に接続し、設定画面で家の Wi-Fi と Web パスワードを設定します。
+2. `firmware/secrets.yaml.example` を `firmware/secrets.yaml` にコピーして Wi-Fi などを書き込み、ESPHome で書き込みます。
+   ```sh
+   pip install esphome
+   cd firmware && esphome run remotebutton.yaml
+   ```
+3. Home Assistant に RemoteButton が見つかったと表示されたら追加します（Home Assistant がなくても `http://remotebutton.local/` で操作できます）。
 4. PC の電源ケーブルを抜いてから、J1〜J5 をマザーボードとケースのスイッチにつなぎ、XIAO を S5 でも給電される USB ポートにつなぎます。
-5. `http://remotebutton.local/` を開いて操作します。
-
-```sh
-curl -u admin:パスワード -X POST -H 'X-Requested-With: curl' http://remotebutton.local/api/on
-```
+5. 「Power On」「Shutdown」「Reset」「Force Off」ボタンで操作します。
 
 詳しくは [使用方法](docs/usage.md) を参照してください。
 
@@ -55,8 +55,8 @@ curl -u admin:パスワード -X POST -H 'X-Requested-With: curl' http://remoteb
 
 ```
 firmware/
-  remotebutton/          Arduino スケッチ（remotebutton.ino、config.h ほか）
-  platformio.ini         PlatformIO 用の設定（任意）
+  remotebutton.yaml      ESPHome の設定（ファームウェア）
+  secrets.yaml.example   Wi-Fi・パスワードなどのひな形
 docs/                    使用方法・仕様・部品表
 remotebutton/            KiCad 9 プロジェクト（回路図・基板）
   production/            ガーバー、STEP、DXF、部品座標、配置図
@@ -67,7 +67,7 @@ remotebutton/            KiCad 9 プロジェクト（回路図・基板）
 ## 注意
 
 - この基板は **まだ実機での動作確認をしていません**。初めて使うときは [仕様の「未検証の項目」](docs/specifications.md#未検証の項目) を確認し、テスターで極性を確かめてからつないでください。
-- Web UI は HTTP（暗号化なし）です。インターネットに直接公開せず、外出先からは VPN 経由で使ってください。
+- Web 画面は HTTP（暗号化なし）です。インターネットに直接公開せず、外出先からは Home Assistant のリモートアクセスや VPN 経由で使ってください。
 - 取り付け作業は必ず PC の電源ケーブルを抜いてから行ってください。
 
 ## ライセンス
