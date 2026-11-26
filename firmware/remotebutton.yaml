@@ -1,0 +1,401 @@
+# RemoteButton - ESPHome configuration for Seeed Studio XIAO ESP32-C3
+#
+# Presses the PC's power / reset switch through photo-MOS relays (TLP225A) and
+# reads the motherboard power LED through a photocoupler (PS817), so the PC can
+# be switched on, shut down, reset and monitored from Home Assistant or the
+# built-in web page.
+#
+# Pin numbers come from remotebutton/remotebutton.kicad_sch (board v0.5):
+#   GPIO5  (XIAO D3)  PWR_BTN    -> R1 1k -> Q1 2SC1815 -> U2 TLP225A -> J1/J2 PWRBTN#  (HIGH = pressed)
+#   GPIO6  (XIAO D4)  RST_BTN    -> R4 1k -> Q2 2SC1815 -> U3 TLP225A -> J3/J4 RESET#   (HIGH = pressed)
+#   GPIO7  (XIAO D5)  PLED_SENSE <- U4 PS817 collector, R8 47k pull-up               (LOW = PLED lit)
+#   GPIO3  (XIAO D1)  RGB_R      -> R9 330R  -> D1 OSTA5131A red   (common cathode, HIGH = lit)
+#   GPIO4  (XIAO D2)  RGB_G      -> R10 100R -> D1 green
+#   GPIO10 (XIAO D10) RGB_B      -> R11 100R -> D1 blue
+#   GPIO9  XIAO BOOT button (hold 5 s after start-up = factory reset)
+#
+# Secrets: copy secrets.yaml.example to secrets.yaml and fill it in.
+
+substitutions:
+  name: remotebutton
+  friendly_name: RemoteButton
+  # Button timing
+  power_press_ms: "300"      # short press: power on / OS shutdown / wake
+  reset_press_ms: "300"
+  force_off_press_ms: "6000" # long press: forced off (ATX needs > 4 s)
+  press_cooldown: 1s         # minimum gap between two presses
+  # PLED classification: steady on = ON, steady off = OFF, blinking = SLEEP
+  pled_debounce: 30ms
+  pled_steady_ms: "3000"       # no edge for this long -> ON / OFF
+  pled_blink_window_ms: "6000" # 3 edges within this window -> SLEEP
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  min_version: 2026.11.0
+  project:
+    name: tetra-mix.remotebutton
+    version: "1.0.0"
+  on_boot:
+    - priority: 800  # as early as possible: keep both relays open
+      then:
+        - switch.turn_off: pwr_relay
+        - switch.turn_off: rst_relay
+    - priority: -100
+      then:
+        - script.execute: update_led
+
+esp32:
+  board: seeed_xiao_esp32c3
+  framework:
+    type: esp-idf
+
+logger:
+
+# Home Assistant
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    encryption:
+      key: !secret api_encryption_key  # same key as the API
+    on_begin:
+      - script.stop: press
+      - switch.turn_off: pwr_relay
+      - switch.turn_off: rst_relay
+
+wifi:
+  id: wifi_id
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  # Opened when the configured network cannot be reached
+  ap:
+    ssid: "RemoteButton Fallback"
+    password: !secret fallback_ap_password
+  on_connect:
+    - script.execute: update_led
+  on_disconnect:
+    - script.execute: update_led
+
+captive_portal:
+
+# Web page and REST API (http://remotebutton.local/)
+web_server:
+  port: 80
+  version: 3
+  ota: false  # firmware updates only through the encrypted ESPHome OTA
+  auth:
+    type: digest
+    username: !secret web_username
+    password: !secret web_password
+
+globals:
+  # 0 = unknown, 1 = off, 2 = on, 3 = sleep
+  - id: pc_state
+    type: int
+    initial_value: "0"
+  # Times (millis) of the last three PLED edges, newest first
+  - id: pled_edge1
+    type: uint32_t
+    initial_value: "0"
+  - id: pled_edge2
+    type: uint32_t
+    initial_value: "0"
+  - id: pled_edge3
+    type: uint32_t
+    initial_value: "0"
+  - id: pled_seen
+    type: bool
+    initial_value: "false"
+
+# ---------------------------------------------------------------------------
+# Relay outputs (internal; use the buttons below)
+# ---------------------------------------------------------------------------
+switch:
+  - platform: gpio
+    id: pwr_relay
+    pin: GPIO5
+    restore_mode: ALWAYS_OFF
+    internal: true
+    interlock: [rst_relay]
+  - platform: gpio
+    id: rst_relay
+    pin: GPIO6
+    restore_mode: ALWAYS_OFF
+    internal: true
+    interlock: [pwr_relay]
+
+script:
+  # Close one relay for duration_ms. mode: single ignores a request while a
+  # press (and its cooldown) is running, so presses never overlap.
+  - id: press
+    mode: single
+    parameters:
+      relay: int        # 0 = power, 1 = reset
+      duration_ms: int
+    then:
+      - lambda: |-
+          ESP_LOGI("remotebutton", "press %s for %d ms", relay == 0 ? "power" : "reset", duration_ms);
+          if (relay == 0) id(pwr_relay).turn_on(); else id(rst_relay).turn_on();
+      - script.execute: update_led
+      - delay: !lambda "return duration_ms;"
+      - switch.turn_off: pwr_relay
+      - switch.turn_off: rst_relay
+      - script.execute: update_led
+      - delay: ${press_cooldown}
+
+  # Status LED, highest priority first:
+  #   white = pressing, blue fast blink = Wi-Fi not connected,
+  #   green = PC on, amber breathing = sleep, dim red = off
+  - id: update_led
+    mode: restart
+    then:
+      - lambda: |-
+          float level = id(led_brightness).state / 100.0f;
+          if (level <= 0.0f) {
+            id(status_led).turn_off().set_transition_length(0).perform();
+            return;
+          }
+          float r = 0, g = 0, b = 0, k = 1.0f;
+          std::string effect = "None";
+          if (id(pwr_relay).state || id(rst_relay).state) {
+            r = g = b = 1.0f;
+          } else if (!id(wifi_id).is_connected()) {
+            b = 1.0f;
+            effect = "Blink";
+          } else {
+            switch (id(pc_state)) {
+              case 2: g = 1.0f; break;                               // on
+              case 3: r = 1.0f; g = 0.35f; effect = "Breathe"; break; // sleep
+              case 1: r = 1.0f; k = 0.5f; break;                      // off
+              default: r = g = b = 0.2f; break;                       // unknown
+            }
+          }
+          auto call = id(status_led).turn_on();
+          call.set_transition_length(0);
+          call.set_rgb(r, g, b);
+          call.set_brightness(level * k);
+          call.set_effect(effect);
+          call.perform();
+
+# ---------------------------------------------------------------------------
+# Buttons (Home Assistant / web page)
+# ---------------------------------------------------------------------------
+button:
+  - platform: template
+    name: "Power"
+    icon: mdi:power
+    on_press:
+      - script.execute:
+          id: press
+          relay: 0
+          duration_ms: ${power_press_ms}
+
+  - platform: template
+    name: "Power On"
+    icon: mdi:power-on
+    on_press:
+      - if:
+          condition:
+            lambda: "return id(pc_state) != 2;"
+          then:
+            - script.execute:
+                id: press
+                relay: 0
+                duration_ms: ${power_press_ms}
+          else:
+            - logger.log: "Power On ignored: PC is already on"
+
+  - platform: template
+    name: "Shutdown"
+    icon: mdi:power-off
+    on_press:
+      - if:
+          condition:
+            lambda: "return id(pc_state) == 2;"
+          then:
+            - script.execute:
+                id: press
+                relay: 0
+                duration_ms: ${power_press_ms}
+          else:
+            - logger.log: "Shutdown ignored: PC is not on"
+
+  - platform: template
+    name: "Force Off"
+    icon: mdi:power-plug-off
+    on_press:
+      - script.execute:
+          id: press
+          relay: 0
+          duration_ms: ${force_off_press_ms}
+
+  - platform: template
+    name: "Reset"
+    icon: mdi:restart-alert
+    on_press:
+      - script.execute:
+          id: press
+          relay: 1
+          duration_ms: ${reset_press_ms}
+
+  - platform: restart
+    name: "Restart RemoteButton"
+    entity_category: config
+
+  - platform: factory_reset
+    id: factory_reset_btn
+    name: "Factory Reset RemoteButton"
+    entity_category: config
+    disabled_by_default: true
+
+# ---------------------------------------------------------------------------
+# PC state from the motherboard power LED
+# ---------------------------------------------------------------------------
+binary_sensor:
+  - platform: gpio
+    id: pled
+    name: "Power LED"
+    entity_category: diagnostic
+    pin:
+      number: GPIO7
+      inverted: true  # PS817 pulls the input LOW while PLED is lit
+      mode: INPUT     # R8 (47k) is the pull-up
+    filters:
+      - delayed_on_off: ${pled_debounce}
+    on_state:
+      - lambda: |-
+          // The first state after boot is the initial level, not an edge.
+          if (!id(pled_seen)) { id(pled_seen) = true; return; }
+          id(pled_edge3) = id(pled_edge2);
+          id(pled_edge2) = id(pled_edge1);
+          id(pled_edge1) = millis();
+
+  - platform: template
+    name: "PC Power"
+    device_class: power
+    lambda: "return id(pc_state) == 2;"
+
+  # XIAO BOOT button: hold 5-30 s and release to factory reset.
+  # GPIO9 is a strapping pin; it is only read after start-up (nothing else is attached).
+  - platform: gpio
+    id: boot_button
+    internal: true
+    pin:
+      number: GPIO9
+      inverted: true
+      mode: INPUT_PULLUP
+    on_click:
+      min_length: 5s
+      max_length: 30s
+      then:
+        - button.press: factory_reset_btn
+
+text_sensor:
+  - platform: template
+    id: pc_status
+    name: "PC State"
+    icon: mdi:desktop-tower-monitor
+
+interval:
+  # Safety: a relay may only be closed while the press script is running.
+  - interval: 500ms
+    then:
+      - if:
+          condition:
+            and:
+              - not:
+                  script.is_running: press
+              - lambda: "return id(pwr_relay).state || id(rst_relay).state;"
+          then:
+            - logger.log:
+                level: WARN
+                format: "relay closed without a press, opening it"
+            - switch.turn_off: pwr_relay
+            - switch.turn_off: rst_relay
+            - script.execute: update_led
+
+  # PC state classification
+  - interval: 100ms
+    then:
+      - lambda: |-
+          if (!id(pled).has_state()) return;
+          uint32_t now = millis();
+          int next = id(pc_state);
+          if (id(pled_edge1) == 0 || now - id(pled_edge1) >= ${pled_steady_ms}) {
+            next = id(pled).state ? 2 : 1;                       // steady
+          } else if (id(pled_edge3) != 0 && now - id(pled_edge3) <= ${pled_blink_window_ms}) {
+            next = 3;                                            // blinking
+          }                                                      // else: settling, keep
+          if (next != id(pc_state)) {
+            static const char *const NAMES[] = {"unknown", "off", "on", "sleep"};
+            ESP_LOGI("remotebutton", "PC state: %s -> %s", NAMES[id(pc_state)], NAMES[next]);
+            id(pc_state) = next;
+            id(pc_status).publish_state(NAMES[next]);
+            id(update_led).execute();
+          }
+
+# ---------------------------------------------------------------------------
+# Status LED (OSTA5131A, common cathode)
+# ---------------------------------------------------------------------------
+output:
+  - platform: ledc
+    id: led_r
+    pin: GPIO3
+  - platform: ledc
+    id: led_g
+    pin: GPIO4
+  - platform: ledc
+    id: led_b
+    pin: GPIO10
+
+light:
+  - platform: rgb
+    id: status_led
+    internal: true
+    red: led_r
+    green: led_g
+    blue: led_b
+    restore_mode: ALWAYS_OFF
+    default_transition_length: 0s
+    effects:
+      - pulse:
+          name: "Breathe"
+          transition_length: 1.5s
+          update_interval: 1.5s
+          min_brightness: 5%
+      - strobe:
+          name: "Blink"
+          colors:
+            - state: true
+              red: 0%
+              green: 0%
+              blue: 100%
+              duration: 125ms
+            - state: false
+              duration: 125ms
+
+number:
+  - platform: template
+    id: led_brightness
+    name: "Status LED Brightness"
+    icon: mdi:brightness-6
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 5
+    initial_value: 50
+    optimistic: true
+    restore_value: true
+    on_value:
+      - script.execute: update_led
+
+sensor:
+  - platform: wifi_signal
+    name: "Wi-Fi Signal"
+    update_interval: 60s
+  - platform: uptime
+    name: "Uptime"
