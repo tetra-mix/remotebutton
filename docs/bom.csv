@@ -1,0 +1,24 @@
+区分,記号,数量,品名・値,フットプリント・仕様,推奨品(型番),購入先,販売コード,URL,参考価格(税込),メモ
+PCB部品,U1,1,マイコンボード Seeed Studio XIAO ESP32-C3,XIAO-ESP32-C3-DIP_Socket(ピンソケット用),Seeed Studio XIAO ESP32C3(113991054),秋月電子,117454,https://akizukidenshi.com/catalog/g/g117454/,,付属アンテナを接続。スイッチサイエンスでも購入可
+PCB部品,U2 U3,2,フォトリレー 1a 60V 0.5A,DIP-4_W7.62mm,東芝 TLP225A(F),秋月電子,112192,https://akizukidenshi.com/catalog/g/g112192/,¥90/個,電源SW・リセットSWの開閉。ピン4=MB信号側、ピン3=GND側
+PCB部品,U4,1,フォトカプラ,DIP-4_W7.62mm,OptoSupply PS817,秋月電子,111729,https://akizukidenshi.com/catalog/g/g111729/,¥15/個,PLED検出。PC817とピン互換
+PCB部品,Q1 Q2,2,NPNトランジスタ 2SC1815,TO-92_Inline(1=E 2=C 3=B),UTC 2SC1815L-GR-T92,秋月電子,106477,https://akizukidenshi.com/catalog/g/g106477/,¥100/20個,データシートでE-C-Bを確認済み。他社品はピン配置を要確認
+PCB部品,D1,1,5mm RGB LED カソードコモン,LED_D5.0mm-4_RGB_P2.54mm,OptoSupply OSTA5131A-R/PG/B,秋月電子,102476,https://akizukidenshi.com/catalog/g/g102476/,¥50/個,足順 1=G 2=B 3=K 4=R
+PCB部品,R1 R4,2,抵抗 1kΩ 1/4W,DIN0207 横置き 7.62mm,カーボン抵抗 1/4W 1kΩ,秋月電子,125102,https://akizukidenshi.com/catalog/g/g125102/,,Q1/Q2ベース抵抗。秋月は100本単位
+PCB部品,R2 R5,2,抵抗 100kΩ 1/4W,DIN0207 横置き 7.62mm,カーボン抵抗 1/4W 100kΩ,秋月電子,125104,https://akizukidenshi.com/catalog/g/g125104/,,ベース-エミッタ間プルダウン
+PCB部品,R3 R6,2,抵抗 240Ω 1/4W,DIN0207 横置き 7.62mm,カーボン抵抗 1/4W 240Ω,秋月電子,125241,https://akizukidenshi.com/catalog/g/g125241/,,TLP225A LED電流制限
+PCB部品,R7,1,抵抗 0Ω(ジャンパ),DIN0207 縦置き 2.54mm,カーボン抵抗 1/4W 0Ω,秋月電子,125000,https://akizukidenshi.com/catalog/g/g125000/,,PLED電流制限。MB側に抵抗があれば0Ωのまま
+PCB部品,R8,1,抵抗 47kΩ 1/4W,DIN0207 縦置き 2.54mm,カーボン抵抗 1/4W 47kΩ,秋月電子,125473,https://akizukidenshi.com/catalog/g/g125473/,,PLED_SENSEプルアップ
+PCB部品,R9,1,抵抗 330Ω 1/4W,DIN0207 横置き 7.62mm,カーボン抵抗 1/4W 330Ω,秋月電子,125331,https://akizukidenshi.com/catalog/g/g125331/,,RGB LED 赤
+PCB部品,R10 R11,2,抵抗 100Ω 1/4W,R10 横置き 7.62mm / R11 縦置き 2.54mm,カーボン抵抗 1/4W 100Ω,秋月電子,125101,https://akizukidenshi.com/catalog/g/g125101/,,RGB LED 緑・青
+PCB部品,J1 J2 J3 J4 J5,5,ピンヘッダ 1×2 2.54mm ストレート,PinHeader_1x02_P2.54mm_Vertical,ピンヘッダー 1×40(切って使用),秋月電子,100167,https://akizukidenshi.com/catalog/g/g100167/,,1本から2P×5を切り出し
+PCB部品,H1 H2 H3 H4,4,取付穴 M3(φ3.2),MountingHole_3.2mm_M3,(部品なし),,,,,ケースのボスにネジ止め
+実装用,—,2,ピンソケット 1×7 2.54mm(高さ8.5mm),XIAO用,ピンソケット(メス) 1×7,秋月電子,104285,https://akizukidenshi.com/catalog/g/g104285/,,高さが変わるとケースのUSB穴位置がずれる
+実装用,—,2,ピンヘッダ 1×7 2.54mm,XIAO側にはんだ付け,ピンヘッダー 1×40(切って使用),秋月電子,100167,https://akizukidenshi.com/catalog/g/g100167/,,XIAO付属品があれば不要。J1〜J5と同じ1本から取れる
+実装用(任意),—,3,DIP-4 ICソケット,U2〜U4用,丸ピンICソケット(4P),秋月電子,114240,https://akizukidenshi.com/catalog/g/g114240/,¥20/個,差し替えたい場合のみ
+機構部品,—,1,PCB 45×35mm 2層 1.6mm,remotebutton/production/remotebutton_gerbers_jlcpcb.zip,,JLCPCB,,https://jlcpcb.com/,,最小5枚から
+機構部品,—,1,ケース本体,case/output/case_base.stl,白 PLA/PETG 3Dプリント,自作,,,,51×40×29.6mm
+機構部品,—,1,ケース蓋(押し込み式),case/output/case_lid.stl,白 PLA/PETG 3Dプリント,自作,,,,LED光窓あり。まず蓋だけ試し刷り推奨
+機構部品,—,4,M3×6 ネジ,基板をケースのボスに固定(下穴φ2.6),M3×6 タッピングネジ(またはなべ小ねじ M3×6),秋月電子,110245,https://akizukidenshi.com/catalog/g/g110245/,,秋月品はなべ小ねじ。下穴に直接ねじ込む
+配線,—,5,ジャンパワイヤ Dupont メス−メス 2ピン,J1〜J5とマザーボード・ケーススイッチの接続,,,,,,ケース高さはハウジング約16.5mmを想定
+配線,—,1,USB Type-Cケーブル,給電,,,,,,PCのS5(シャットダウン中)も給電されるポートへ
