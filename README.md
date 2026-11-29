@@ -72,4 +72,9 @@ remotebutton/            KiCad 9 プロジェクト（回路図・基板）
 
 ## ライセンス
 
-XIAO のフットプリントは Seeed Studio の [OPL_Kicad_Library](https://github.com/Seeed-Studio/OPL_Kicad_Library)（CC BY-SA 4.0）を元にしています。
+このリポジトリは [MIT ライセンス](LICENSE) です。ただし次のフットプリントは元のライブラリのライセンスを引き継ぎ、**CC BY-SA 4.0** です（改変して配布する場合も CC BY-SA 4.0 にしてください）。
+
+- `remotebutton/remotebutton.pretty/XIAO-ESP32-C3-DIP_Socket.kicad_mod`：Seeed Studio の [OPL_Kicad_Library](https://github.com/Seeed-Studio/OPL_Kicad_Library)（CC BY-SA 4.0）の `XIAO-ESP32-C3-DIP` を元にしています
+- `remotebutton/remotebutton.pretty/LED_D5.0mm-4_RGB_P2.54mm.kicad_mod`：KiCad 標準ライブラリ（CC BY-SA 4.0、KiCad ライブラリ例外付き）の `LED_D5.0mm-4_RGB_Wide_Pins` を元にしています
+
+STEP に含まれる部品の 3D モデルは KiCad 標準ライブラリのもので、[KiCad ライブラリのライセンス](https://www.kicad.org/libraries/license/) に従います。詳しくは [LICENSE](LICENSE) を見てください。

@@ -1,0 +1,47 @@
+MIT License
+
+Copyright (c) 2026 tetra-mix
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+Third-party material (NOT covered by the MIT License above)
+-------------------------------------------------------------------------------
+
+The following files are derived works and are licensed under the
+Creative Commons Attribution-ShareAlike 4.0 International License
+(CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/):
+
+* remotebutton/remotebutton.pretty/XIAO-ESP32-C3-DIP_Socket.kicad_mod
+    Derived from "XIAO-ESP32-C3-DIP" in the Seeed Studio OPL_Kicad_Library
+    (https://github.com/Seeed-Studio/OPL_Kicad_Library), (c) Seeed Studio,
+    CC BY-SA 4.0. Changes: castellated SMD pads removed, through-hole pads
+    resized (drill 1.0 mm / pad 1.7 mm) for 2.54 mm pin sockets.
+
+* remotebutton/remotebutton.pretty/LED_D5.0mm-4_RGB_P2.54mm.kicad_mod
+    Derived from "LED_D5.0mm-4_RGB_Wide_Pins" in the KiCad footprint library
+    (https://gitlab.com/kicad/libraries/kicad-footprints), CC BY-SA 4.0 with
+    the KiCad libraries exception. Changes: lead positions moved to 2.54 mm
+    pitch and pad order changed for the OSTA5131A.
+
+3D models from the KiCad 3D model library that are referenced by the PCB or
+embedded in the exported STEP files are used under the KiCad libraries
+license (CC BY-SA 4.0 with an exception that allows their use in designs
+without affecting the license of the design):
+https://www.kicad.org/libraries/license/
