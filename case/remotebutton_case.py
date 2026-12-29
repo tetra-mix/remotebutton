@@ -63,7 +63,10 @@ LED_WINDOW_FRONT_D = 8.0
 LID_T = 2.0         # 蓋の天板の厚さ
 LIP_T = 1.2         # リップ（差し込み部）の厚さ
 LIP_DEPTH = 4.0     # リップの深さ
-FIT = 0.12          # リップと内壁の片側すき間。きつければ増やし、ゆるければ減らす
+FIT = 0.35          # リップと内壁の片側すき間。きつければ増やし、ゆるければ減らす
+                    # （v1 の 0.12 は KP3S Pro V2 で印刷するとはまらなかったため 0.35 に変更）
+FIT_VARIANTS = [0.25, 0.35, 0.45]   # 試し刷り用に蓋だけ書き出すすき間
+LIP_CHAMFER = 0.6   # リップ先端の外側の面取り（差し込みのガイド）
 PRY_W, PRY_H = 8.0, 1.2   # 蓋を外すためのこじり用の切り欠き（奥の壁の上端）
 
 # ---------------------------------------------------------------------------
@@ -153,15 +156,17 @@ def make_base():
     return body
 
 
-def make_lid():
-    """組み立て状態の位置で作る（天板の下面が Z = BASE_H）"""
+def make_lid(fit=None):
+    """組み立て状態の位置で作る（天板の下面が Z = BASE_H）。fit で片側すき間を指定"""
+    fit = FIT if fit is None else fit
     plate = rrect(OUT_X0, OUT_X1, OUT_Y0, OUT_Y1, OUT_R, LID_T, z0=BASE_H)
     plate = plate.edges(">Z").fillet(0.8)
 
-    lo = (IN_X0 + FIT, IN_X1 - FIT, IN_Y0 + FIT, IN_Y1 - FIT)
+    lo = (IN_X0 + fit, IN_X1 - fit, IN_Y0 + fit, IN_Y1 - fit)
     li = (lo[0] + LIP_T, lo[1] - LIP_T, lo[2] + LIP_T, lo[3] - LIP_T)
-    lip = rrect(*lo, IN_R - FIT, LIP_DEPTH + 0.01, z0=BASE_H - LIP_DEPTH)
-    lip = lip.cut(rrect(*li, max(IN_R - FIT - LIP_T, 0.5), LIP_DEPTH + 1, z0=BASE_H - LIP_DEPTH - 0.5))
+    lip = rrect(*lo, IN_R - fit, LIP_DEPTH + 0.01, z0=BASE_H - LIP_DEPTH)
+    lip = lip.faces("<Z").edges().chamfer(LIP_CHAMFER)
+    lip = lip.cut(rrect(*li, max(IN_R - fit - LIP_T, 0.5), LIP_DEPTH + 1, z0=BASE_H - LIP_DEPTH - 0.5))
     # ケーブル出口の部分はリップを切り取る
     lip = lip.cut(
         cq.Workplane("XY", origin=(0, 0, BASE_H - LIP_DEPTH - 1))
@@ -197,6 +202,10 @@ def main():
     cq.exporters.export(lid, os.path.join(OUT, "case_lid.step"))
     lid_p = lid_print_orientation(lid)
     cq.exporters.export(lid_p, os.path.join(OUT, "case_lid.stl"), tolerance=0.02, angularTolerance=0.1)
+    # すき間違いの蓋（試し刷り用）
+    for f in FIT_VARIANTS:
+        v = lid_print_orientation(make_lid(f))
+        cq.exporters.export(v, os.path.join(OUT, f"case_lid_fit{f:.2f}.stl"), tolerance=0.02, angularTolerance=0.1)
 
     asm = cq.Assembly(name="remotebutton_case")
     asm.add(base, name="base", color=cq.Color(0.95, 0.95, 0.95))
